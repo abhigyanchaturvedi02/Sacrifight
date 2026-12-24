@@ -1,0 +1,43 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python -m unittest
+      - name: Open the game without a screen
+        env: { SDL_VIDEODRIVER: dummy, SDL_AUDIODRIVER: dummy }
+        run: |
+          pip install -r requirements.txt
+          python -c "from sacrifight.game import Game; g = Game(); g.start(); [g.world.update() for _ in range(600)]; g.react(); g.draw()"
+      - name: Build the web version
+        run: |
+          pip install pygbag
+          mkdir -p web/sacrifight && cp main.py web/ && cp -r sacrifight/. web/sacrifight/
+          find web -name __pycache__ -prune -exec rm -rf {} +
+          python -m pygbag --build --ume_block 0 --title Sacrifight web
+      - uses: actions/upload-pages-artifact@v3
+        if: github.ref == 'refs/heads/main'
+        with: { path: web/build/web }
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: test
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
