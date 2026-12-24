@@ -28,6 +28,9 @@ jobs:
           mkdir -p web/sacrifight && cp main.py web/ && cp -r sacrifight/. web/sacrifight/
           find web -name __pycache__ -prune -exec rm -rf {} +
           python -m pygbag --build --ume_block 0 --title Sacrifight web
+          # The web wrapper asks "Leave site?" when you close the tab. There's nothing to lose, so stop it asking.
+          sed -i '0,/<head>/s//<head><script>addEventListener("beforeunload",(e)=>e.stopImmediatePropagation())<\/script>/' web/build/web/index.html
+          grep -q stopImmediatePropagation web/build/web/index.html
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with: { path: web/build/web }
