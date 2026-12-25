@@ -31,6 +31,10 @@ jobs:
           # The web wrapper asks "Leave site?" when you close the tab. There's nothing to lose, so stop it asking.
           sed -i '0,/<head>/s//<head><script>addEventListener("beforeunload",(e)=>e.stopImmediatePropagation())<\/script>/' web/build/web/index.html
           grep -q stopImmediatePropagation web/build/web/index.html
+          # Privacy page and the AdSense switch, which does nothing until an AdSense ID is set in site-extra/adsense.js.
+          cp -r site-extra/. web/build/web/
+          sed -i '0,/<\/body>/s//<script src="adsense.js" defer><\/script><\/body>/' web/build/web/index.html
+          grep -q adsense.js web/build/web/index.html
       - uses: actions/upload-pages-artifact@v3
         if: github.ref == 'refs/heads/main'
         with: { path: web/build/web }
